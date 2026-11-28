@@ -85,10 +85,21 @@ def ssi_additive_noise(x, rng, snr_min=10, snr_max=40):
     return x + noise
 
 
-def rawboost(audio, rng):
-    """Pick one of the authors' two recipes at random: LA's (1 then 2) or DF's (3)."""
+RECIPES = ("mix", "la", "df")
+
+
+def rawboost(audio, rng, recipe="mix"):
+    """Distort one clip with one of the authors' recipes.
+
+    "la": LnL then ISD (their LA model, "algo 5"). "df": SSI only (their DF model,
+    "algo 3"). "mix" (Runs 2 and 3): a coin flip between the two for every clip.
+    """
+    if recipe not in RECIPES:
+        raise ValueError(f"unknown RawBoost recipe {recipe!r}, choose from {RECIPES}")
+    if recipe == "mix":
+        recipe = "la" if rng.random() < 0.5 else "df"
     x = audio.astype(np.float64)
-    if rng.random() < 0.5:
+    if recipe == "la":
         x = isd_additive_noise(lnl_convolutive_noise(x, rng), rng)
     else:
         x = ssi_additive_noise(x, rng)

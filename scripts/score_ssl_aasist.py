@@ -33,7 +33,10 @@ def model_name(checkpoint):
     """Name used in the score file: ssl_aasist_df, ssl_aasist_ours (Run 1), ssl_aasist_run2 ..."""
     if checkpoint in NAMES:
         return NAMES[checkpoint]
-    return "ssl_aasist_" + Path(checkpoint).parent.name  # models/run2/best.pt -> ssl_aasist_run2
+    name = "ssl_aasist_" + Path(checkpoint).parent.name  # models/run2/best.pt -> ssl_aasist_run2
+    if Path(checkpoint).stem == "best_loss":
+        name += "_loss"  # models/run4/best_loss.pt -> ssl_aasist_run4_loss
+    return name
 
 
 def load_model(checkpoint):
