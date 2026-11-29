@@ -23,7 +23,7 @@ from voiceguard.audio import fix_length, load_clip
 from voiceguard.augment import augment
 from voiceguard.dataset import read_df21, read_in_the_wild, read_ml_itw, read_protocol
 from voiceguard.features import DEVICE
-from voiceguard.ssl_aasist import SSLAASIST, load_original_checkpoint
+from voiceguard.ssl_aasist import load_checkpoint
 
 FEATURES = Path("data/features")
 NAMES = {"LA_model": "ssl_aasist_la", "Best_LA_model_for_DF": "ssl_aasist_df", "voiceguard": "ssl_aasist_ours"}
@@ -37,16 +37,6 @@ def model_name(checkpoint):
     if Path(checkpoint).stem == "best_loss":
         name += "_loss"  # models/run4/best_loss.pt -> ssl_aasist_run4_loss
     return name
-
-
-def load_model(checkpoint):
-    if checkpoint in ("LA_model", "Best_LA_model_for_DF"):
-        return load_original_checkpoint(f"models/ssl_aasist/{checkpoint}.pth")
-    # our own models, trained by scripts/train_ssl_aasist.py
-    path = "models/voiceguard/best.pt" if checkpoint == "voiceguard" else checkpoint
-    model = SSLAASIST()
-    model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
-    return model
 
 
 class Clips(Dataset):
@@ -94,7 +84,7 @@ def main():
     clips = clips[: args.limit]
     print(f"{split_name}: {len(clips)} clips, model {name}")
 
-    model = load_model(args.checkpoint).eval().to(DEVICE)
+    model = load_checkpoint(args.checkpoint).eval().to(DEVICE)
     loader = DataLoader(Clips(clips, messy=args.augment, echo=args.echo), batch_size=16, num_workers=4)
 
     scores = []

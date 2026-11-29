@@ -306,3 +306,14 @@ def load_original_checkpoint(path):
     if missing or unexpected:
         raise ValueError(f"checkpoint mismatch: missing={missing[:5]} unexpected={unexpected[:5]}")
     return model
+
+
+def load_checkpoint(checkpoint):
+    """The authors' models by name (LA_model, Best_LA_model_for_DF), Run 1 as
+    "voiceguard", or any of our own runs by path (models/run3/best.pt)."""
+    if checkpoint in ("LA_model", "Best_LA_model_for_DF"):
+        return load_original_checkpoint(f"models/ssl_aasist/{checkpoint}.pth")
+    path = "models/voiceguard/best.pt" if checkpoint == "voiceguard" else checkpoint
+    model = SSLAASIST()
+    model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+    return model

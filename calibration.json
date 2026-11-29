@@ -1,0 +1,10 @@
+{
+  "line": 7.824523808698688,
+  "low": 7.824523808698688,
+  "high": 7.824523808698688,
+  "typical_real": -10.701907657052253,
+  "typical_fake": 8.41841301216411,
+  "checkpoint": "Best_LA_model_for_DF",
+  "label": "preview: the SSL-AASIST authors' DF model",
+  "computed_from": "dev_aug_scores_ssl_aasist_df.npz"
+}
