@@ -112,6 +112,22 @@ class Report:
     verdict: str  # the whole recording's band (from its average evidence)
     fake_windows: int  # how many windows are on the fake side of the line
     fake_run: int  # the longest stretch of back-to-back "likely fake" windows
+    duration: float = 0.0  # seconds of audio checked
+
+    def window_end(self, i):
+        return min(self.starts[i] + LENGTH / SAMPLE_RATE, self.duration)
+
+    def spans(self, wanted="likely fake"):
+        """Time ranges (seconds) covered by back-to-back windows in the wanted band,
+        e.g. [(6.0, 14.1)] for a fake sentence in the middle of a real call."""
+        spans, start = [], None
+        for i, b in enumerate(self.bands + [None]):
+            if b == wanted and start is None:
+                start = i
+            elif b != wanted and start is not None:
+                spans.append((float(self.starts[start]), float(self.window_end(i - 1))))
+                start = None
+        return spans
 
 
 def check(model, audio, cal, device="cpu"):
@@ -119,7 +135,8 @@ def check(model, audio, cal, device="cpu"):
     starts, evidence = score_windows(model, audio, device)
     bands = [band(e, cal) for e in evidence]
     verdict = band(float(evidence.mean()), cal)
-    return Report(starts, evidence, bands, verdict, int((evidence > cal.line).sum()), longest_run(bands, "likely fake"))
+    return Report(starts, evidence, bands, verdict, int((evidence > cal.line).sum()),
+                  longest_run(bands, "likely fake"), len(audio) / SAMPLE_RATE)
 
 
 def longest_run(bands, wanted):

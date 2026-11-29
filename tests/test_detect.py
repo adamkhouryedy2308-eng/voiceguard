@@ -67,3 +67,13 @@ def test_longest_run():
 def test_scale_puts_typical_clips_at_plus_minus_one():
     cal = Calibration(line=8, low=8, high=8, typical_real=-10, typical_fake=8.5)
     assert np.allclose(cal.scale([8, 8.5, -10]), [0, 1, -1])
+
+
+def test_spans_give_the_time_range_of_the_fake_part():
+    quiet = np.full(2 * LENGTH, 0.01, dtype=np.float32)
+    loud = np.full(2 * LENGTH, 0.5, dtype=np.float32)
+    report = check(FixedModel(), np.concatenate([quiet, loud, quiet]), Calibration(line=0, low=-1, high=1))
+    (start, end), = report.spans()
+    assert 2 * LENGTH / 16000 - 2.1 < start <= 2 * LENGTH / 16000  # starts where the loud part does (+- a half window)
+    assert 4 * LENGTH / 16000 <= end <= 4 * LENGTH / 16000 + 2.1
+    assert report.duration == 6 * LENGTH / 16000
