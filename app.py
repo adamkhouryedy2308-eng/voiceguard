@@ -88,7 +88,7 @@ HEADER = f"""
   <div>
     <p class="vg-title">VoiceGuard</p>
     <p class="vg-sub">Is this voice a real person or AI? Check a voice note, a call recording or a video's audio.</p>
-    <span class="vg-pill">English speech only, for now</span>
+    <span class="vg-pill">Works best on clear English speech</span>
   </div>
 </div>
 <div class="vg-steps">
@@ -126,8 +126,9 @@ def verdict_card(report):
         return card("amber", QUESTION, "Uncertain",
                     "The signs are mixed. Treat it with care and check another way.", SCAM_TIP)
     return card("green", CHECK, "No strong signs of AI",
-                "This sounds like a real recording to the model. A miss is possible, especially for "
-                "speech that isn't in English or for the newest voice generators.")
+                "This sounds like a real recording to the model, but that isn't proof. It often misses "
+                "fakes re-uploaded from social media, made with the newest voice generators, or in "
+                "languages other than English.")
 
 
 LABELS = {"likely fake": "sounds like AI", "uncertain": "uncertain", "likely real": "sounds real"}
@@ -191,9 +192,11 @@ ABOUT = f"""
 turns the audio into features, and a graph-attention network (AASIST) judges real vs AI-generated.
 The clip is checked 4 seconds at a time, so the timeline can show *which part* sounds generated.
 
-**English only, for now.** The detector learned from English recordings and fakes made with
-older voice generators. In other languages, and with the newest commercial voices, it often
-misses fakes, so a "No strong signs of AI" there means very little. More languages are planned.
+**Where it works, and where it doesn't.** The detector learned from clean English recordings
+and fakes made with older voice generators, and it works best on clear speech. In our tests on
+real internet audio it missed many fakes: clips taken from social media (re-compressed, with
+music or noise), the newest commercial voices, and other languages. So "No strong signs of AI"
+on such a clip means very little.
 
 **How good is it?** Measured results, on lab test sets and on real internet audio, are on
 [GitHub]({GITHUB}). Real-world audio is always harder than lab audio.
@@ -234,7 +237,7 @@ with gr.Blocks(title="VoiceGuard: is this voice real or AI?", analytics_enabled=
         gr.Examples([[str(e)] for e in examples], inputs=clip, outputs=outputs, fn=analyse,
                     run_on_click=True, cache_examples=False, label="No clip at hand? Try one",
                     example_labels=[EXAMPLE_NAMES.get(e.stem, e.stem) for e in examples])
-    with gr.Accordion("How it works, English only, limits and privacy", open=False):
+    with gr.Accordion("How it works, where it works, limits and privacy", open=False):
         gr.Markdown(ABOUT)
     gr.HTML(f'<p class="vg-footer">A risk signal, not proof · nothing is saved · '
             f'<a href="{GITHUB}" target="_blank">open source on GitHub</a></p>')
