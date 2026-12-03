@@ -5,6 +5,6 @@
   "typical_real": -10.701907657052253,
   "typical_fake": 8.41841301216411,
   "checkpoint": "Best_LA_model_for_DF",
-  "label": "preview: the SSL-AASIST authors' DF model",
+  "label": "Published model (Tak et al., 2022)",
   "computed_from": "dev_aug_scores_ssl_aasist_df.npz"
 }

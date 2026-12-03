@@ -1,11 +1,11 @@
 """Set the demo's verdict bands for one model, from its messy-dev scores only.
 
 Needs data/features/dev_aug_scores_{model}.npz (score_ssl_aasist.py dev --augment).
-Writes calibration.json, which app.py reads.
+Writes a calibration file (e.g. calibration_run3.json), which app.py reads.
 
 Usage:
-    uv run python scripts/calibrate_demo.py ssl_aasist_df --checkpoint Best_LA_model_for_DF
-    uv run python scripts/calibrate_demo.py ssl_aasist_run3 --checkpoint models/run3/best.pt --label "VoiceGuard Run 3"
+    uv run python scripts/calibrate_demo.py ssl_aasist_df --checkpoint Best_LA_model_for_DF --label "Published model (Tak et al., 2022)" --out calibration_df.json
+    uv run python scripts/calibrate_demo.py ssl_aasist_run3 --checkpoint models/run3/best.pt --label "Our model (Run 3)" --out calibration_run3.json
 """
 
 import argparse
@@ -21,7 +21,7 @@ def main():
     parser.add_argument("model", help="score name, e.g. ssl_aasist_df or ssl_aasist_run3")
     parser.add_argument("--checkpoint", required=True, help="what app.py should load")
     parser.add_argument("--label", default=None, help="model name shown on the page")
-    parser.add_argument("--out", default="calibration.json")
+    parser.add_argument("--out", required=True, help="e.g. calibration_run3.json")
     args = parser.parse_args()
 
     dev = np.load(f"data/features/dev_aug_scores_{args.model}.npz")

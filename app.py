@@ -3,9 +3,11 @@
 Run it locally:
     uv run --group demo python app.py        # then open http://localhost:7860
 
-Which model it uses, and where its verdict bands start (set on messy dev copies),
-come from calibration.json, written by scripts/calibrate_demo.py. Swapping in
-another model = one command, no code changes.
+Visitors can switch between models. Each one comes from a calibration file written
+by scripts/calibrate_demo.py: which checkpoint to load, the name shown on the page,
+and where its verdict bands start (set on messy dev copies). Files that don't exist
+are skipped, so a copy hosted without the published model just shows ours.
+Adding a model = one command, no code changes.
 """
 
 import os
@@ -21,11 +23,19 @@ from voiceguard.detect import Calibration, check
 from voiceguard.features import DEVICE
 from voiceguard.ssl_aasist import load_checkpoint
 
-CAL, SETTINGS = Calibration.load(os.environ.get("VOICEGUARD_CALIBRATION", "calibration.json"))
+MODEL_FILES = os.environ.get("VOICEGUARD_MODELS", "calibration_run3.json,calibration_df.json").split(",")
 MAX_SECONDS = 60
 GITHUB = "https://github.com/adamkhouryedy2308-eng/voiceguard"
 
-model = load_checkpoint(SETTINGS["checkpoint"]).eval().to(DEVICE)
+# name shown on the page -> (calibration, the loaded model); the first one is the default
+MODELS = {}
+for path in MODEL_FILES:
+    if Path(path).exists():
+        cal, settings = Calibration.load(path)
+        MODELS[settings["label"]] = (cal, load_checkpoint(settings["checkpoint"]).eval().to(DEVICE))
+if not MODELS:
+    raise SystemExit(f"No model found ({', '.join(MODEL_FILES)}): run scripts/calibrate_demo.py first.")
+DEFAULT = next(iter(MODELS))
 
 # --------------------------------------------------------------------------
 # Look: small inline icons (no external requests) and colours for light/dark mode
@@ -135,12 +145,12 @@ LABELS = {"likely fake": "sounds like AI", "uncertain": "uncertain", "likely rea
 BAR = {"likely fake": "red", "uncertain": "amber", "likely real": "green"}
 
 
-def timeline(report):
+def timeline(report, cal):
     """One bar per 4-second piece, drawn in plain HTML: above the middle line = sounds
     like AI, below = sounds real. Scaled so a full half-height bar = 1.5x as clear as a
     typical AI / real clip on messy dev. Hover a bar to see its time and verdict."""
     bars = []
-    for i, (value, b) in enumerate(zip(np.clip(CAL.scale(report.evidence), -1.5, 1.5), report.bands)):
+    for i, (value, b) in enumerate(zip(np.clip(cal.scale(report.evidence), -1.5, 1.5), report.bands)):
         height = max(abs(value) / 1.5 * 50, 1.5)  # % of the box; at least a sliver
         side = f"bottom:50%" if value > 0 else f"top:50%"
         tip = f"{report.starts[i]:.0f}–{report.window_end(i):.0f} s: {LABELS[b]}"
@@ -158,7 +168,7 @@ def timeline(report):
 </div>"""
 
 
-def analyse(path):
+def analyse(path, model_name=DEFAULT):
     if not path:
         raise gr.Error("Record or upload a voice clip first.")
     try:
@@ -175,16 +185,24 @@ def analyse(path):
         audio = audio[: MAX_SECONDS * SAMPLE_RATE]
         note = f" Only the first {MAX_SECONDS} seconds were checked."
 
-    report = check(model, audio, CAL, DEVICE)
+    cal, model = MODELS.get(model_name, MODELS[DEFAULT])
+    report = check(model, audio, cal, DEVICE)
     n = len(report.starts)
     details = f"Checked {report.duration:.1f} s of audio in {n} overlapping 4-second piece{'s' * (n > 1)}.{note}"
     if report.verdict != "likely fake" and report.fake_run < 2 and report.fake_windows:
         details += f" {report.fake_windows} of {n} lean towards AI: see the timeline."
-    return verdict_card(report), timeline(report), details
+    if len(MODELS) > 1:
+        details += f" Model: {model_name}."
+    return verdict_card(report), timeline(report, cal), details
 
 
 def reset():
     return EMPTY, "", ""
+
+
+def recheck(path, model_name):
+    """Switching models re-checks the clip already loaded; with no clip there's nothing to do."""
+    return analyse(path, model_name) if path else reset()
 
 
 ABOUT = f"""
@@ -210,7 +228,12 @@ back on a number you already know, or ask something only they would know.
 **Privacy.** Your audio is analysed and not kept: VoiceGuard saves nothing, and the temporary
 upload is deleted automatically within minutes. No analytics.
 
-Model: {SETTINGS["label"]}.
+**The models.** *Our model (Run 3)* is SSL-AASIST that we trained ourselves on ASVspoof 2019
+and ASVspoof 5. The *published model* is the DF model released by its authors (Tak et al.,
+2022). It is more accurate on real internet audio, but only after our calibration: with the
+threshold its makers would use, it calls about half of real speakers fake. Both use the same
+calibration, the same 4-second checks and the same timeline, which are our work.
+Available here: {", ".join(MODELS)}.
 """
 
 EXAMPLE_NAMES = {"real_person": "Real person", "ai_voice": "AI voice",
@@ -227,16 +250,27 @@ with gr.Blocks(title="VoiceGuard: is this voice real or AI?", analytics_enabled=
         with gr.Column():
             clip = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Your clip")
             button = gr.Button("Check this voice", variant="primary")
+            model_choice = gr.Radio(list(MODELS), value=DEFAULT, label="Model",
+                                    info="Switch to compare: the clip is checked again.",
+                                    visible=len(MODELS) > 1)
         with gr.Column():
             verdict = gr.HTML(EMPTY)
             details = gr.Markdown()
     plot = gr.HTML()
     outputs = [verdict, plot, details]
     examples = sorted(Path("examples").glob("*.wav"))
+    inputs = [clip, model_choice]
     if examples:
-        gr.Examples([[str(e)] for e in examples], inputs=clip, outputs=outputs, fn=analyse,
-                    run_on_click=True, cache_examples=False, label="No clip at hand? Try one",
-                    example_labels=[EXAMPLE_NAMES.get(e.stem, e.stem) for e in examples])
+        # Clicking an example fills in the clip, then checks it with the chosen model.
+        shown = gr.Examples([[str(e)] for e in examples], inputs=clip, cache_examples=False,
+                            label="No clip at hand? Try one", api_visibility="private",
+                            example_labels=[EXAMPLE_NAMES.get(e.stem, e.stem) for e in examples])
+        shown.load_input_event.then(analyse, inputs=inputs, outputs=outputs, api_visibility="private")
+        # Gradio copies example files into its temp folder at start-up but doesn't mark the
+        # copies as "keep", so delete_cache would remove them after 10 minutes and the
+        # examples would stop working. Mark them as kept.
+        for processed in shown.non_none_processed_examples.values():
+            clip.keep_in_cache.update(v["path"] for v in processed if isinstance(v, dict) and v.get("path"))
     with gr.Accordion("How it works, where it works, limits and privacy", open=False):
         gr.Markdown(ABOUT)
     gr.HTML(f'<p class="vg-footer">A risk signal, not proof · nothing is saved · '
@@ -244,7 +278,8 @@ with gr.Blocks(title="VoiceGuard: is this voice real or AI?", analytics_enabled=
 
     # Check automatically when a recording stops or an upload finishes, and on the button.
     for event in (button.click, clip.stop_recording, clip.upload):
-        event(analyse, inputs=clip, outputs=outputs, api_visibility="private")
+        event(analyse, inputs=inputs, outputs=outputs, api_visibility="private")
+    model_choice.change(recheck, inputs=inputs, outputs=outputs, api_visibility="private")
     clip.clear(reset, outputs=outputs, api_visibility="private")
 
 demo.queue(default_concurrency_limit=1, max_size=20)  # one check at a time; at most 20 waiting
