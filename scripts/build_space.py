@@ -59,9 +59,6 @@ tags:
   - anti-spoofing
   - deepfake-detection
   - speech
-datasets:
-  - ASVspoof 2019 LA
-  - ASVspoof 5
 ---
 
 # VoiceGuard Run 3: SSL-AASIST fine-tuned for deepfake speech detection

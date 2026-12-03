@@ -168,10 +168,13 @@ Each model comes from a calibration file, `calibration_run3.json` and
 `calibration_df.json`, written by `scripts/calibrate_demo.py` from that model's
 messy-dev scores. A missing file is skipped.
 
-**Online (Hugging Face Spaces):** `scripts/build_space.py` assembles the Space
-(our Run 3 only; the published weights have no licence to redistribute) and a model
-card for the repo that holds Run 3's weights. The Space downloads the weights from
-that repo when it starts.
+**Our model's weights** (Run 3, CC BY 4.0) are on Hugging Face:
+[AdamKhoury3/voiceguard-run3](https://huggingface.co/AdamKhoury3/voiceguard-run3).
+Point `checkpoint` in `calibration_run3.json` at
+`hf://AdamKhoury3/voiceguard-run3/best.pt` and the demo downloads them on start-up.
+The published model's weights have no licence to redistribute, so they aren't
+hosted. `scripts/build_space.py` can also package the demo as a Hugging Face Space
+(Gradio Spaces need a paid plan, so there is no live copy).
 
 ## How it works
 
@@ -211,7 +214,8 @@ uv sync
 uv run pytest
 ```
 
-No datasets or model weights are included. Download the datasets yourself (see
+No datasets or model weights are included (Run 3's weights are on
+[Hugging Face](https://huggingface.co/AdamKhoury3/voiceguard-run3)). Download the datasets yourself (see
 below) into `data/`, e.g. `data/asvspoof2019/LA/...` and
 `data/in_the_wild/release_in_the_wild/...`. The authors' SSL-AASIST checkpoints
 come from [their repository](https://github.com/TakHemlata/SSL_Anti-spoofing)
