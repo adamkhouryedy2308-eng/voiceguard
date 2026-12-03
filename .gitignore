@@ -19,3 +19,7 @@ PLAN.md
 
 # Demo example clips (ASVspoof audio): not on GitHub
 examples/
+
+# Hugging Face upload folders (built by scripts/build_space.py)
+hf_space/
+hf_model/

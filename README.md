@@ -14,6 +14,9 @@ better. The main results are an honest measurement of how fast detectors degrade
 outside the lab, a threshold fix that more than halves the published model's
 real-world error, and a demo that shows which part of a call sounds cloned.
 
+**Full write-up:** [docs/REPORT.md](docs/REPORT.md): the problem, every step,
+every run and result, the demo, and what's ours vs theirs.
+
 **Contents:** [Why](#why-this-project) ·
 [What we found](#what-we-found) ·
 [Ours vs theirs](#whats-ours-and-whats-theirs) ·
@@ -128,7 +131,7 @@ All runs fine-tune SSL-AASIST (XLS-R + AASIST) on one GPU.
 | Baseline: frozen XLS-R + logistic regression | 28.90% / 31.45% | – |
 | Baseline + noise / phone / MP3 augmentation | 26.51% / 32.63% | – |
 | SSL-AASIST, authors' LA model | 11.21% / 15.27% | – |
-| SSL-AASIST, authors' DF model, messy-dev line | **8.23% / 11.71%** | *being measured* |
+| SSL-AASIST, authors' DF model, messy-dev line | **8.23% / 11.71%** | not measured |
 | Ours, Run 1 | 22.29% / 23.32% | – |
 | **Ours, Run 3 (chosen), messy-dev line** | 14.51% / 20.87% | 37.15% / 44.95% |
 
@@ -147,8 +150,9 @@ cloned sentence inside a real call shows up as a red stretch. The three verdict
 bands ("likely AI", "uncertain", "no strong signs") are set from messy dev so that
 at most 1% of dev clips land in the wrong confident band. Nothing is saved.
 
-A switch lets you compare **our model (Run 3)** with the **published model**
-(Tak et al., 2022) on the same clip. Both use our calibration, our 4-second checks
+By default the demo uses the **published model** (Tak et al., 2022), the more
+accurate one, with our calibration. A switch lets you compare it with **our model
+(Run 3)** on the same clip. Both use our calibration, our 4-second checks
 and our timeline. The published model appears only where its weights are available
 locally; they aren't part of this repository.
 
@@ -163,6 +167,11 @@ uv run --group demo python app.py     # then open http://localhost:7860
 Each model comes from a calibration file, `calibration_run3.json` and
 `calibration_df.json`, written by `scripts/calibrate_demo.py` from that model's
 messy-dev scores. A missing file is skipped.
+
+**Online (Hugging Face Spaces):** `scripts/build_space.py` assembles the Space
+(our Run 3 only; the published weights have no licence to redistribute) and a model
+card for the repo that holds Run 3's weights. The Space downloads the weights from
+that repo when it starts.
 
 ## How it works
 

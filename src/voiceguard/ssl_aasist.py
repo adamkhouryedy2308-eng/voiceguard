@@ -308,12 +308,24 @@ def load_original_checkpoint(path):
     return model
 
 
+def split_hub_path(checkpoint):
+    """hf://user/repo/file.pt -> ("user/repo", "file.pt"); anything else -> None."""
+    if not checkpoint.startswith("hf://"):
+        return None
+    user, repo, filename = checkpoint.removeprefix("hf://").split("/", 2)
+    return f"{user}/{repo}", filename
+
+
 def load_checkpoint(checkpoint):
     """The authors' models by name (LA_model, Best_LA_model_for_DF), Run 1 as
-    "voiceguard", or any of our own runs by path (models/run3/best.pt)."""
+    "voiceguard", any of our own runs by path (models/run3/best.pt), or a file on
+    the Hugging Face Hub as hf://user/repo/file (downloaded once, then cached)."""
     if checkpoint in ("LA_model", "Best_LA_model_for_DF"):
         return load_original_checkpoint(f"models/ssl_aasist/{checkpoint}.pth")
     path = "models/voiceguard/best.pt" if checkpoint == "voiceguard" else checkpoint
+    if hub := split_hub_path(checkpoint):
+        from huggingface_hub import hf_hub_download
+        path = hf_hub_download(repo_id=hub[0], filename=hub[1])
     model = SSLAASIST()
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
     return model

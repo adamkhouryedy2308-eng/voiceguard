@@ -1,0 +1,10 @@
+{
+  "line": -4.789861666510449,
+  "low": -4.789861666510449,
+  "high": -4.789861666510449,
+  "typical_real": -10.761215211574683,
+  "typical_fake": 8.49239132162169,
+  "checkpoint": "models/run3/best.pt",
+  "label": "Our model (Run 3)",
+  "computed_from": "dev_aug_scores_ssl_aasist_run3.npz"
+}

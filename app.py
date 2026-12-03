@@ -23,7 +23,7 @@ from voiceguard.detect import Calibration, check
 from voiceguard.features import DEVICE
 from voiceguard.ssl_aasist import load_checkpoint
 
-MODEL_FILES = os.environ.get("VOICEGUARD_MODELS", "calibration_run3.json,calibration_df.json").split(",")
+MODEL_FILES = os.environ.get("VOICEGUARD_MODELS", "calibration_df.json,calibration_run3.json").split(",")
 MAX_SECONDS = 60
 GITHUB = "https://github.com/adamkhouryedy2308-eng/voiceguard"
 
